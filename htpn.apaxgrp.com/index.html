@@ -231,9 +231,9 @@
           var wrap = document.createElement('div');
           wrap.className = 'apax-lightbox-video';
           var f = document.createElement('iframe');
-          if (all) {   // first video, then the rest as a playlist so YouTube plays them one after another
+          if (all) {   // plays every video one after another, then starts again from the first (loop)
             var ids = card.getAttribute('data-ids').split(',');
-            f.src = ytSrc(ids[0], false) + '&playlist=' + ids.slice(1).join(',');
+            f.src = ytSrc(ids[0], false) + '&loop=1&playlist=' + ids.join(',');
           } else f.src = ytSrc(card.getAttribute('data-yt'), false);
           f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
           f.allowFullscreen = true;
@@ -281,7 +281,7 @@
       function build(box) {
         var ids = (window.APAX_VIDEOS || []).map(function (v) { return ytId(v[0]); });
         box.innerHTML = (ids.length > 1 ? '<button type="button" class="apax-vall" data-ids="' + ids.join(',') + '" aria-label="Play all videos: Master Compilation">' +
-            '<span class="apax-vall-icon" aria-hidden="true"></span><span class="apax-vall-text"><b>Master Compilation</b><small>Play all ' + ids.length + ' videos, one after another</small></span></button>' : '') +
+            '<span class="apax-vall-icon" aria-hidden="true"></span><span class="apax-vall-text"><b>Master Compilation</b><small>Play all ' + ids.length + ' videos on repeat</small></span></button>' : '') +
           '<div class="apax-vwrap"><button type="button" class="apax-vnav prev" aria-label="Previous videos">&#8249;</button>' +
           '<div class="apax-vtrack"></div><button type="button" class="apax-vnav next" aria-label="Next videos">&#8250;</button></div><div class="apax-vdots"></div>';
         var track = box.querySelector('.apax-vtrack');
