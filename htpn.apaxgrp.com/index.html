@@ -84,6 +84,16 @@
     .apax-scroll-pad.items-center > * { margin-top: auto; margin-bottom: auto; }
     /* December videos: swipe row of video cards with titles (list is in APAX_VIDEOS below) */
     .apax-videos { position: relative; }
+    .apax-vwrap { position: relative; }
+    /* "Master Compilation": plays every December video in a row */
+    .apax-vall { display: flex; align-items: center; gap: 14px; width: 100%; margin: 0 0 1rem; padding: 12px 16px; border: 2px solid #000; border-radius: 0.5rem;
+      background: #000; color: #fff; text-align: left; cursor: pointer; font-family: "Space Grotesk", system-ui, sans-serif; transition: transform .2s, box-shadow .2s; }
+    .apax-vall:hover, .apax-vall:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0,0,0,.35); outline: none; }
+    .apax-vall-icon { flex: none; position: relative; width: 40px; height: 40px; border-radius: 50%; background: #fff; }
+    .apax-vall-icon::after { content: ""; position: absolute; left: 55%; top: 50%; transform: translate(-50%, -50%);
+      border-style: solid; border-width: 8px 0 8px 13px; border-color: transparent transparent transparent #000; }
+    .apax-vall-text b { display: block; font-size: 1rem; letter-spacing: .08em; text-transform: uppercase; }
+    .apax-vall-text small { display: block; font-size: 0.8rem; opacity: .75; margin-top: 2px; }
     .apax-vtrack { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 6px; scroll-behavior: smooth;
       padding: 14px 6px 6px; margin: -14px -6px 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .apax-vtrack::-webkit-scrollbar { display: none; }
@@ -96,7 +106,7 @@
     .apax-vthumb { position: relative; aspect-ratio: 16 / 9; }
     .apax-vtitle { margin: 0.6rem 0 0; color: #000; font: 600 0.95rem/1.25 "Space Grotesk", system-ui, sans-serif; letter-spacing: .02em;
       display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; min-height: 2.5em; }
-    .apax-vnav { position: absolute; z-index: 5; top: calc(50% - 20px - 12px); width: 40px; height: 40px;
+    .apax-vnav { position: absolute; z-index: 5; top: calc(50% - 20px + 4px); width: 40px; height: 40px;
       border: 0; border-radius: 50%; background: #fff; color: #000; box-shadow: 0 4px 14px rgba(0,0,0,.25); cursor: pointer;
       font: 400 1.7rem/40px system-ui, sans-serif; text-align: center; padding: 0; transition: opacity .2s; }
     .apax-vnav.prev { left: -14px; }
@@ -214,13 +224,17 @@
 
       document.addEventListener('click', function (e) {
         if (!e.target.closest) return;
-        var card = e.target.closest('.apax-video');
+        var all = e.target.closest('.apax-vall');
+        var card = all || e.target.closest('.apax-video');
         if (card) {
-          stopPreview(card);
+          if (!all) stopPreview(card);
           var wrap = document.createElement('div');
           wrap.className = 'apax-lightbox-video';
           var f = document.createElement('iframe');
-          f.src = ytSrc(card.getAttribute('data-yt'), false);
+          if (all) {   // first video, then the rest as a playlist so YouTube plays them one after another
+            var ids = card.getAttribute('data-ids').split(',');
+            f.src = ytSrc(ids[0], false) + '&playlist=' + ids.slice(1).join(',');
+          } else f.src = ytSrc(card.getAttribute('data-yt'), false);
           f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
           f.allowFullscreen = true;
           f.title = card.getAttribute('aria-label');
@@ -256,6 +270,7 @@
       ['https://youtu.be/K8gngLB-UvU', 'Digital Twin XGRIDS by Nvidia'],
       ['https://youtu.be/4KewNmcLC-s', 'Energy Power Plant 6min'],
       ['https://youtu.be/039nya_S7wU', 'Energy Power Station'],
+      ['https://youtu.be/eppICbS6fKw', 'Sarawak Metro'],
     ];
     /* =========================================================== */
 
@@ -264,8 +279,11 @@
       function ytId(v) { var m = String(v).match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : String(v).trim(); }
       function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
       function build(box) {
-        box.innerHTML = '<button type="button" class="apax-vnav prev" aria-label="Previous videos">&#8249;</button>' +
-          '<div class="apax-vtrack"></div><button type="button" class="apax-vnav next" aria-label="Next videos">&#8250;</button><div class="apax-vdots"></div>';
+        var ids = (window.APAX_VIDEOS || []).map(function (v) { return ytId(v[0]); });
+        box.innerHTML = (ids.length > 1 ? '<button type="button" class="apax-vall" data-ids="' + ids.join(',') + '" aria-label="Play all videos: Master Compilation">' +
+            '<span class="apax-vall-icon" aria-hidden="true"></span><span class="apax-vall-text"><b>Master Compilation</b><small>Play all ' + ids.length + ' videos, one after another</small></span></button>' : '') +
+          '<div class="apax-vwrap"><button type="button" class="apax-vnav prev" aria-label="Previous videos">&#8249;</button>' +
+          '<div class="apax-vtrack"></div><button type="button" class="apax-vnav next" aria-label="Next videos">&#8250;</button></div><div class="apax-vdots"></div>';
         var track = box.querySelector('.apax-vtrack');
         var page, dots = box.querySelector('.apax-vdots');
         (window.APAX_VIDEOS || []).forEach(function (v, i) {
