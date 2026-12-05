@@ -148,6 +148,29 @@
     .apax-expo .apax-gallery { margin: 1rem 0 0.25rem; padding: 6px; margin-left: -6px; margin-right: -6px; }
     .apax-expo .apax-gallery img { aspect-ratio: 16 / 9; object-position: center; }
     .apax-expo .apax-gallery button:first-child { grid-column: 1 / -1; }
+    /* After-event news: the event name opens a list of articles (list is in APAX_NEWS below) */
+    .apax-news-toggle { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; width: 100%; padding: 0; border: 0; background: none; color: #000; cursor: pointer; text-align: left; font: inherit; }
+    .apax-news-toggle:focus-visible { outline: 2px solid #000; outline-offset: 4px; }
+    .apax-news-toggle small { display: block; margin-top: 4px; font: 600 .8rem/1.3 "Space Grotesk", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+    .apax-news-toggle:hover small { opacity: 1; }
+    .apax-news-toggle i { flex: none; width: 32px; height: 32px; margin-top: 2px; border: 1.5px solid #000; border-radius: 50%; position: relative; transition: background .2s, color .2s; }
+    .apax-news-toggle i::before { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -6px 0 0 -4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .3s, margin .3s; }
+    .apax-news.open .apax-news-toggle i::before { transform: rotate(-135deg); margin-top: -2px; }
+    .apax-news-toggle:hover i { background: #000; color: #fff; }
+    .apax-news-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .45s ease; }
+    .apax-news.open .apax-news-panel { grid-template-rows: 1fr; }
+    .apax-news-panel > div { overflow: hidden; }
+    .apax-news-list { list-style: none; margin: 0; padding: 1rem 0 0; display: grid; gap: .75rem; }
+    .apax-news-item { display: flex; gap: 14px; align-items: center; padding: 10px; border-radius: .5rem; background: rgba(255,255,255,.35); color: #000; text-decoration: none;
+      font-family: "Space Grotesk", system-ui, sans-serif; transition: background .2s, transform .2s; }
+    .apax-news-item:hover, .apax-news-item:focus-visible { background: rgba(255,255,255,.7); transform: translateX(4px); outline: none; }
+    .apax-news-item img { flex: none; width: 96px; height: 64px; object-fit: cover; border-radius: .35rem; background: #0002; }
+    .apax-news-item span { flex: 1; min-width: 0; }
+    .apax-news-item b { display: block; font-size: .98rem; font-weight: 600; line-height: 1.3; }
+    .apax-news-item em { display: block; margin-top: 3px; font-style: normal; font-size: .78rem; letter-spacing: .04em; opacity: .7; }
+    .apax-news-item::after { content: "\2197"; flex: none; font-size: 1.1rem; }
+    @media (max-width: 767px) { .apax-news-item { gap: 10px; padding: 8px; } .apax-news-item img { width: 72px; height: 52px; } .apax-news-item b { font-size: .88rem; } .apax-news-item em { font-size: .72rem; } }
+    .apax-news-empty { padding: 1rem 0 0; margin: 0; font: 400 .95rem/1.4 "Space Grotesk", system-ui, sans-serif; opacity: .75; }
     .apax-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-top: 2rem; }
     .apax-gallery button { display: block; padding: 0; border: 0; background: none; cursor: zoom-in;
       border-radius: 0.5rem; overflow: hidden; transition: transform .3s ease, box-shadow .3s ease; }
@@ -369,6 +392,48 @@
         });
       }
       function fill() { document.querySelectorAll('.apax-expo').forEach(function (b) { if (!b.querySelector('.apax-expo-toggle')) build(b); }); }
+      new MutationObserver(fill).observe(document.documentElement, { childList: true, subtree: true });
+      document.addEventListener('DOMContentLoaded', fill);
+    })();
+  </script>
+  <script>
+    /* ===================== AFTER-EVENT NEWS & POSTS =====================
+       One line per article or post, newest first:
+       ['link', 'Title', 'Source', 'Date', 'picture (optional)'],
+       Example: ['https://www.example.com/news/apax-hptn', 'APAX wins at HPTN 2026', 'Borneo Post', '5 Dec 2026', '/assets/expo-1-thumb.jpg'],  */
+    window.APAX_NEWS = [
+      ['https://www.sarawaktribune.com/160-exhibitors-join-first-national-technical-profession-day-2026-held-in-sarawak/', '160 exhibitors join first National Technical Profession Day 2026 held in Sarawak', 'Sarawak Tribune', '', '/assets/expo-1-thumb.jpg'],
+    ];
+    (function () {
+      function esc(t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+      function build(box) {
+        var p = box.querySelector('p');
+        if (!p || box.querySelector('.apax-news-toggle')) return;
+        var news = window.APAX_NEWS || [];
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'apax-news-toggle ' + p.className;
+        btn.setAttribute('aria-expanded', 'false');
+        btn.innerHTML = '<span>' + esc(p.textContent) + '<small>After-event news &amp; posts' + (news.length ? ' (' + news.length + ')' : '') + '</small></span><i aria-hidden="true"></i>';
+        var panel = document.createElement('div');
+        panel.className = 'apax-news-panel';
+        panel.innerHTML = '<div>' + (news.length
+          ? '<ul class="apax-news-list">' + news.map(function (n) {
+              return '<li><a class="apax-news-item" href="' + esc(n[0]) + '" target="_blank" rel="noopener" tabindex="-1">' +
+                (n[4] ? '<img src="' + esc(n[4]) + '" alt="" loading="lazy">' : '') +
+                '<span><b>' + esc(n[1]) + '</b><em>' + esc([n[2], n[3]].filter(Boolean).join(' \u00b7 ')) + '</em></span></a></li>';
+            }).join('') + '</ul>'
+          : '<p class="apax-news-empty">News and posts from the event will appear here soon.</p>') + '</div>';
+        p.hidden = true;   // keep the original text in place (hidden) and show the button instead
+        box.insertBefore(btn, p);
+        box.appendChild(panel);
+        btn.addEventListener('click', function () {
+          var open = box.classList.toggle('open');
+          btn.setAttribute('aria-expanded', open);
+          panel.querySelectorAll('a').forEach(function (a) { a.tabIndex = open ? 0 : -1; });
+        });
+      }
+      function fill() { document.querySelectorAll('.apax-news').forEach(build); }
       new MutationObserver(fill).observe(document.documentElement, { childList: true, subtree: true });
       document.addEventListener('DOMContentLoaded', fill);
     })();
