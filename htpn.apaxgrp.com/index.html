@@ -131,20 +131,21 @@
     @media (prefers-reduced-motion: reduce) { .tte-btn::before { animation: none; opacity: 0; } }
     /* Poster gallery (December section): 3 previews, enlarge slightly on hover, click to view full size */
     /* Expo HTPN photos: a clickable heading that opens a photo grid (photos use the same zoom lightbox as the posters) */
-    .apax-expo { margin-top: 2rem; border-top: 1px solid #000; }
-    .apax-expo-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 1rem 0; border: 0; border-bottom: 1px solid #000;
-      background: none; color: #000; cursor: pointer; text-align: left; font-family: "Space Grotesk", system-ui, sans-serif; }
-    .apax-expo-toggle b { display: block; font-size: 1.1rem; font-weight: 600; letter-spacing: .02em; }
-    .apax-expo-toggle small { display: block; font-size: .8rem; opacity: .7; margin-top: 2px; letter-spacing: .04em; }
+    .apax-expo-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 0; border: 0;
+      background: none; color: #000; cursor: pointer; text-align: left; }
+    .apax-expo-toggle small { display: block; margin-top: 4px; font: 600 .8rem/1.3 "Space Grotesk", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+    .apax-expo-toggle:hover small { opacity: 1; }
     .apax-expo-toggle i { flex: none; width: 36px; height: 36px; border: 1.5px solid #000; border-radius: 50%; position: relative; transition: transform .3s, background .2s; }
     .apax-expo-toggle i::before, .apax-expo-toggle i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 2px; margin: -1px 0 0 -7px; background: currentColor; transition: transform .3s; }
     .apax-expo-toggle i::after { transform: rotate(90deg); }
     .apax-expo-toggle:hover i, .apax-expo-toggle:focus-visible i { background: #000; color: #fff; }
-    .apax-expo-toggle:focus-visible { outline: none; }
+    .apax-expo-toggle:focus-visible { outline: 2px solid #000; outline-offset: 4px; }
     .apax-expo.open .apax-expo-toggle i::after { transform: rotate(0deg); }
     .apax-expo-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .45s ease; }
     .apax-expo.open .apax-expo-panel { grid-template-rows: 1fr; }
     .apax-expo-panel > div { overflow: hidden; }
+    .apax-expo-video { margin-top: 1.25rem; }
+    .apax-expo-video .apax-vtitle { min-height: 0; }
     .apax-expo .apax-gallery { margin: 1rem 0 0.25rem; padding: 6px; margin-left: -6px; margin-right: -6px; }
     .apax-expo .apax-gallery img { aspect-ratio: 16 / 9; object-position: center; }
     .apax-expo .apax-gallery button:first-child { grid-column: 1 / -1; }
@@ -289,7 +290,6 @@
       ['https://youtu.be/4KewNmcLC-s', 'Energy Power Plant 6min'],
       ['https://youtu.be/039nya_S7wU', 'Energy Power Station'],
       ['https://youtu.be/eppICbS6fKw', 'Sarawak Metro'],
-      ['https://youtu.be/o6-F8K0swUY', 'HPTN 2026'],
     ];
     /* =========================================================== */
 
@@ -340,9 +340,12 @@
     })();
   </script>
   <script>
-    /* ===================== EXPO HTPN PHOTOS =====================
-       One line per photo: ['full-size image', 'small preview image', 'description'].
-       The first photo is shown wide, the rest two per row.                  */
+    /* ===================== EXPO HTPN VIDEO & PHOTOS =====================
+       Tapping the event name opens the expo video and photos.
+       Video: ['YouTube link', 'Title'].
+       Photos: one line each ['full-size image', 'small preview image', 'description'];
+       the first photo is shown wide, the rest two per row.                        */
+    window.APAX_EXPO_VIDEO = ['https://youtu.be/o6-F8K0swUY', 'HPTN 2026 Expo highlights'];
     window.APAX_EXPO_PHOTOS = [
       ['/assets/expo-1.jpg', '/assets/expo-1-thumb.jpg', 'Award presentation at the APAX booth B157'],
       ['/assets/expo-2.jpg', '/assets/expo-2-thumb.jpg', 'Demonstrating the XGRIDS scanner to visitors'],
@@ -351,25 +354,41 @@
       ['/assets/expo-5.jpg', '/assets/expo-5-thumb.jpg', 'The APAX team with guests at booth B157'],
     ];
     (function () {
-      function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+      function esc(t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+      function ytId(v) { var m = String(v).match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : String(v).trim(); }
       function build(box) {
-        var photos = window.APAX_EXPO_PHOTOS || [];
-        box.innerHTML = '<button type="button" class="apax-expo-toggle" aria-expanded="false" aria-controls="apax-expo-panel">' +
-          '<span><b>Expo HTPN, BCCK, Kuching, Sarawak</b><small>' + photos.length + ' photos &middot; tap to view</small></span><i aria-hidden="true"></i></button>' +
-          '<div class="apax-expo-panel" id="apax-expo-panel"><div><div class="apax-gallery">' +
-          photos.map(function (p) {
-            return '<button type="button" data-full="' + esc(p[0]) + '" aria-label="View larger: ' + esc(p[2]) + '" tabindex="-1">' +
-              '<img src="' + esc(p[1]) + '" alt="' + esc(p[2]) + '" loading="lazy" width="640" height="360"></button>';
-          }).join('') + '</div></div></div>';
-        var t = box.querySelector('.apax-expo-toggle');
-        t.addEventListener('click', function () {
+        var p = box.querySelector('p');
+        if (!p || box.querySelector('.apax-expo-toggle')) return;
+        var photos = window.APAX_EXPO_PHOTOS || [], vid = window.APAX_EXPO_VIDEO;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'apax-expo-toggle ' + p.className;
+        btn.setAttribute('aria-expanded', 'false');
+        btn.innerHTML = '<span>' + esc(p.textContent) + '<small>Expo video &amp; photos</small></span><i aria-hidden="true"></i>';
+        var panel = document.createElement('div');
+        panel.className = 'apax-expo-panel';
+        var html = '<div>';
+        if (vid) {
+          var id = ytId(vid[0]);
+          html += '<div class="apax-expo-video"><div class="apax-vthumb"><button type="button" class="apax-video" data-yt="' + id + '" aria-label="Play video: ' + esc(vid[1]) + '" tabindex="-1">' +
+            '<img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy"><span class="apax-video-play" aria-hidden="true"></span></button></div>' +
+            '<p class="apax-vtitle">' + esc(vid[1]) + '</p></div>';
+        }
+        html += '<div class="apax-gallery">' + photos.map(function (ph) {
+            return '<button type="button" data-full="' + esc(ph[0]) + '" aria-label="View larger: ' + esc(ph[2]) + '" tabindex="-1">' +
+              '<img src="' + esc(ph[1]) + '" alt="' + esc(ph[2]) + '" loading="lazy" width="640" height="360"></button>';
+          }).join('') + '</div></div>';
+        panel.innerHTML = html;
+        p.hidden = true;   // keep the original text in place (hidden) and show the button instead
+        box.insertBefore(btn, p);
+        box.appendChild(panel);
+        btn.addEventListener('click', function () {
           var open = box.classList.toggle('open');
-          t.setAttribute('aria-expanded', open);
-          t.querySelector('small').innerHTML = photos.length + ' photos &middot; ' + (open ? 'tap to hide' : 'tap to view');
-          box.querySelectorAll('[data-full]').forEach(function (b) { b.tabIndex = open ? 0 : -1; });
+          btn.setAttribute('aria-expanded', open);
+          panel.querySelectorAll('button').forEach(function (b) { b.tabIndex = open ? 0 : -1; });
         });
       }
-      function fill() { document.querySelectorAll('.apax-expo').forEach(function (b) { if (!b.querySelector('.apax-expo-toggle')) build(b); }); }
+      function fill() { document.querySelectorAll('.apax-expo').forEach(build); }
       new MutationObserver(fill).observe(document.documentElement, { childList: true, subtree: true });
       document.addEventListener('DOMContentLoaded', fill);
     })();
