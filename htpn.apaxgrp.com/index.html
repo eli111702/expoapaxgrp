@@ -140,15 +140,19 @@
     .apax-expo-toggle i::after { transform: rotate(90deg); }
     .apax-expo-toggle:hover i, .apax-expo-toggle:focus-visible i { background: #000; color: #fff; }
     .apax-expo-toggle:focus-visible { outline: 2px solid #000; outline-offset: 4px; }
-    .apax-expo.open .apax-expo-toggle i::after { transform: rotate(0deg); }
+    .apax-expo.open .apax-expo-toggle i::after, .apax-event-item.open .apax-expo-toggle i::after { transform: rotate(0deg); }
     .apax-expo-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .45s ease; }
-    .apax-expo.open .apax-expo-panel { grid-template-rows: 1fr; }
+    .apax-expo.open .apax-expo-panel, .apax-event-item.open .apax-expo-panel { grid-template-rows: 1fr; }
     .apax-expo-panel > div { overflow: hidden; }
     .apax-expo-video { margin-top: 1.25rem; }
     .apax-expo-video .apax-vtitle { min-height: 0; }
-    .apax-expo .apax-gallery { margin: 1rem 0 0.25rem; padding: 6px; margin-left: -6px; margin-right: -6px; }
-    .apax-expo .apax-gallery img { aspect-ratio: 16 / 9; object-position: center; }
-    .apax-expo .apax-gallery button:first-child { grid-column: 1 / -1; }
+    .apax-expo .apax-gallery, .apax-event .apax-gallery { margin: 1rem 0 0.25rem; padding: 6px; margin-left: -6px; margin-right: -6px; }
+    .apax-expo .apax-gallery img, .apax-event .apax-gallery img { aspect-ratio: 16 / 9; object-position: center; }
+    .apax-expo .apax-gallery button:first-child, .apax-event .apax-gallery button:first-child { grid-column: 1 / -1; }
+    /* Other Event 2026 events below the HPTN posters (list is in APAX_EVENTS below) */
+    .apax-event { margin-top: 2rem; padding-bottom: 1rem; border-bottom: 1px solid #000; }
+    .apax-event-meta { display: block; margin-top: 6px; font: 400 .9rem/1.45 "Space Grotesk", system-ui, sans-serif; opacity: .85; }
+    .apax-event-meta + small { margin-top: 8px; }
     .apax-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-top: 2rem; }
     .apax-gallery button { display: block; padding: 0; border: 0; background: none; cursor: zoom-in;
       border-radius: 0.5rem; overflow: hidden; transition: transform .3s ease, box-shadow .3s ease; }
@@ -389,6 +393,53 @@
         });
       }
       function fill() { document.querySelectorAll('.apax-expo').forEach(build); }
+      new MutationObserver(fill).observe(document.documentElement, { childList: true, subtree: true });
+      document.addEventListener('DOMContentLoaded', fill);
+    })();
+  </script>
+  <script>
+    /* ===================== OTHER EVENT 2026 EVENTS =====================
+       Shown under the HPTN posters. Tapping an event opens its photos.
+       Photos: ['full-size image', 'small preview image', 'description']; the first is shown wide. */
+    window.APAX_EVENTS = [
+      {
+        title: 'XGRIDS AI-Powered 3D Spatial Intelligence Professional Workshop',
+        place: 'Meeting Room II, Level 5, Sheraton Hotel, Kota Kinabalu, Sabah',
+        when: '18 September 2026, 8:00\u00a0AM \u2013 5:30\u00a0PM',
+        photos: [
+          ['/assets/workshop-1.jpg', '/assets/workshop-1-thumb.jpg', 'XGRIDS AI-Powered 3D Spatial Intelligence Professional Workshop poster'],
+          ['/assets/workshop-2.jpg', '/assets/workshop-2-thumb.jpg', 'Presenting Lixel CyberColor measurable models at the workshop'],
+          ['/assets/workshop-3.jpg', '/assets/workshop-3-thumb.jpg', 'Participants at the workshop in the Sheraton Hotel, Kota Kinabalu'],
+        ],
+      },
+    ];
+    (function () {
+      function esc(t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+      function one(ev) {
+        var box = document.createElement('div');
+        box.className = 'apax-event-item';
+        box.innerHTML = '<button type="button" class="apax-expo-toggle text-lg md:text-xl font-normal tracking-wide text-black" aria-expanded="false">' +
+          '<span>' + esc(ev.title) + '<span class="apax-event-meta">' + esc(ev.place) + '<br>' + esc(ev.when) + '</span>' +
+          '<small>Workshop photos</small></span><i aria-hidden="true"></i></button>' +
+          '<div class="apax-expo-panel"><div><div class="apax-gallery">' + (ev.photos || []).map(function (ph) {
+            return '<button type="button" data-full="' + esc(ph[0]) + '" aria-label="View larger: ' + esc(ph[2]) + '" tabindex="-1">' +
+              '<img src="' + esc(ph[1]) + '" alt="' + esc(ph[2]) + '" loading="lazy" width="640" height="360"></button>';
+          }).join('') + '</div></div></div>';
+        return box;
+      }
+      function build(host) {
+        if (host.querySelector('.apax-event-item')) return;
+        (window.APAX_EVENTS || []).forEach(function (ev) {
+          var box = one(ev), btn = box.querySelector('.apax-expo-toggle');
+          btn.addEventListener('click', function () {
+            var open = box.classList.toggle('open');
+            btn.setAttribute('aria-expanded', open);
+            box.querySelectorAll('[data-full]').forEach(function (b) { b.tabIndex = open ? 0 : -1; });
+          });
+          host.appendChild(box);
+        });
+      }
+      function fill() { document.querySelectorAll('.apax-event').forEach(build); }
       new MutationObserver(fill).observe(document.documentElement, { childList: true, subtree: true });
       document.addEventListener('DOMContentLoaded', fill);
     })();
