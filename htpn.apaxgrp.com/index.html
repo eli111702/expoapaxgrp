@@ -153,6 +153,8 @@
     .apax-event { margin-top: 2rem; padding-bottom: 1rem; border-bottom: 1px solid #000; }
     .apax-event-meta { display: block; margin-top: 6px; font: 400 .9rem/1.45 "Space Grotesk", system-ui, sans-serif; opacity: .85; }
     .apax-event-meta + small { margin-top: 8px; }
+    .apax-event-meta em { font-style: italic; }
+    .apax-event-item + .apax-event-item { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid #000; }
     .apax-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-top: 2rem; }
     .apax-gallery button { display: block; padding: 0; border: 0; background: none; cursor: zoom-in;
       border-radius: 0.5rem; overflow: hidden; transition: transform .3s ease, box-shadow .3s ease; }
@@ -399,8 +401,9 @@
   </script>
   <script>
     /* ===================== OTHER EVENT 2026 EVENTS =====================
-       Shown under the HPTN posters. Tapping an event opens its photos.
-       Photos: ['full-size image', 'small preview image', 'description']; the first is shown wide. */
+       Shown under the HPTN posters. Tapping an event opens its video and/or photos.
+       video (optional): ['YouTube link', 'Title'].
+       photos (optional): ['full-size image', 'small preview image', 'description']; the first is shown wide. */
     window.APAX_EVENTS = [
       {
         title: 'XGRIDS AI-Powered 3D Spatial Intelligence Professional Workshop',
@@ -412,19 +415,37 @@
           ['/assets/workshop-3.jpg', '/assets/workshop-3-thumb.jpg', 'Participants at the workshop in the Sheraton Hotel, Kota Kinabalu'],
         ],
       },
+      {
+        title: 'XGRIDS Sarawak Workshop 1.0',
+        about: 'Unlocking spatial intelligence for Smart Sarawak: end-to-end 3D reality capture to digital twins',
+        place: 'Kuching, Sarawak',
+        when: '8 May 2026',
+        video: ['https://youtu.be/kjE64sMxN1Q', 'XGRIDS Sarawak Workshop 1.0'],
+      },
     ];
     (function () {
       function esc(t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+      function ytId(v) { var m = String(v).match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : String(v).trim(); }
       function one(ev) {
+        var photos = ev.photos || [], vid = ev.video;
+        var label = 'Workshop ' + (vid && photos.length ? 'video &amp; photos' : vid ? 'video' : 'photos');
+        var media = '';
+        if (vid) {
+          var id = ytId(vid[0]);
+          media += '<div class="apax-expo-video"><div class="apax-vthumb"><button type="button" class="apax-video" data-yt="' + id + '" aria-label="Play video: ' + esc(vid[1]) + '" tabindex="-1">' +
+            '<img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy"><span class="apax-video-play" aria-hidden="true"></span></button></div>' +
+            (vid[1] && vid[1] !== ev.title ? '<p class="apax-vtitle">' + esc(vid[1]) + '</p>' : '') + '</div>';
+        }
+        if (photos.length) media += '<div class="apax-gallery">' + photos.map(function (ph) {
+            return '<button type="button" data-full="' + esc(ph[0]) + '" aria-label="View larger: ' + esc(ph[2]) + '" tabindex="-1">' +
+              '<img src="' + esc(ph[1]) + '" alt="' + esc(ph[2]) + '" loading="lazy" width="640" height="360"></button>';
+          }).join('') + '</div>';
         var box = document.createElement('div');
         box.className = 'apax-event-item';
         box.innerHTML = '<button type="button" class="apax-expo-toggle text-lg md:text-xl font-normal tracking-wide text-black" aria-expanded="false">' +
-          '<span>' + esc(ev.title) + '<span class="apax-event-meta">' + esc(ev.place) + '<br>' + esc(ev.when) + '</span>' +
-          '<small>Workshop photos</small></span><i aria-hidden="true"></i></button>' +
-          '<div class="apax-expo-panel"><div><div class="apax-gallery">' + (ev.photos || []).map(function (ph) {
-            return '<button type="button" data-full="' + esc(ph[0]) + '" aria-label="View larger: ' + esc(ph[2]) + '" tabindex="-1">' +
-              '<img src="' + esc(ph[1]) + '" alt="' + esc(ph[2]) + '" loading="lazy" width="640" height="360"></button>';
-          }).join('') + '</div></div></div>';
+          '<span>' + esc(ev.title) + '<span class="apax-event-meta">' + (ev.about ? '<em>' + esc(ev.about) + '</em><br>' : '') + esc(ev.place) + '<br>' + esc(ev.when) + '</span>' +
+          '<small>' + label + '</small></span><i aria-hidden="true"></i></button>' +
+          '<div class="apax-expo-panel"><div>' + media + '</div></div>';
         return box;
       }
       function build(host) {
@@ -434,7 +455,7 @@
           btn.addEventListener('click', function () {
             var open = box.classList.toggle('open');
             btn.setAttribute('aria-expanded', open);
-            box.querySelectorAll('[data-full]').forEach(function (b) { b.tabIndex = open ? 0 : -1; });
+            box.querySelectorAll('[data-full], .apax-video').forEach(function (b) { b.tabIndex = open ? 0 : -1; });
           });
           host.appendChild(box);
         });
